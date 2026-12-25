@@ -16,4 +16,4 @@ class ProductUpdateSerializer(
 ):
     class Meta:
         model = Product
-        fields = ["is_active"]
+        fields = ["is_active", "price", "vat"]

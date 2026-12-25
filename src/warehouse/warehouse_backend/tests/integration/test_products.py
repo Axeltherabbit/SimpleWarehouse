@@ -206,7 +206,9 @@ class TestProducts:
             assert Product.objects.count() == 1
 
     class TestPatch(ProductTestBase):
-        def test_patch_other_fields_returns_bad_request(self, authenticated_client):
+        def test_patch_not_allowed_fields_returns_bad_request(
+            self, authenticated_client
+        ):
             payload = {
                 "name": "Test Product",
                 "price": "10.00",
@@ -268,3 +270,86 @@ class TestProducts:
 
             assert response_reactivate.status_code == status.HTTP_200_OK
             assert product.is_active == True
+
+        def test_update_product_vat(self, authenticated_client):
+            payload = {
+                "name": "Test Product",
+                "price": "10.00",
+                "vat": "22.00",
+            }
+
+            authenticated_client.post(self.url, payload, format="json")
+
+            product = Product.objects.get(name=payload["name"])
+
+            assert product.vat == Decimal("22.00")
+
+            patch_payload = {
+                "vat": "11.00",
+            }
+
+            response_update = authenticated_client.patch(
+                f"{self.url}{product.id}/", patch_payload, format="json"
+            )
+
+            assert response_update.status_code == status.HTTP_200_OK
+
+            product = Product.objects.get(name=payload["name"])
+
+            assert product.vat == Decimal("11.00")
+
+        def test_update_product_price(self, authenticated_client):
+            payload = {
+                "name": "Test Product",
+                "price": "10.00",
+                "vat": "22.00",
+            }
+
+            authenticated_client.post(self.url, payload, format="json")
+
+            product = Product.objects.get(name=payload["name"])
+
+            assert product.price == Decimal("10.00")
+
+            patch_payload = {
+                "price": "15.00",
+            }
+
+            response_update = authenticated_client.patch(
+                f"{self.url}{product.id}/", patch_payload, format="json"
+            )
+
+            assert response_update.status_code == status.HTTP_200_OK
+
+            product = Product.objects.get(name=payload["name"])
+
+            assert product.price == Decimal("15.00")
+
+        def test_patch_multiple_fields(self, authenticated_client):
+            payload = {
+                "name": "Test Product",
+                "price": "10.00",
+                "vat": "22.00",
+            }
+
+            authenticated_client.post(self.url, payload, format="json")
+
+            product = Product.objects.get(name=payload["name"])
+
+            assert product.price == Decimal("10.00")
+            assert product.vat == Decimal("22.00")
+            assert product.is_active == True
+
+            patch_payload = {"price": "15.00", "vat": "20.00", "is_active": False}
+
+            response_update = authenticated_client.patch(
+                f"{self.url}{product.id}/", patch_payload, format="json"
+            )
+
+            assert response_update.status_code == status.HTTP_200_OK
+
+            product = Product.objects.get(name=payload["name"])
+
+            assert product.price == Decimal("15.00")
+            assert product.vat == Decimal("20.00")
+            assert product.is_active == False
