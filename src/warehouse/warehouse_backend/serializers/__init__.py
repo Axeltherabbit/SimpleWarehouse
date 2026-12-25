@@ -1,2 +1,2 @@
 from .user import UserSerializer
-from .product import ProductSerializer
+from .product import ProductSerializer, ProductUpdateSerializer

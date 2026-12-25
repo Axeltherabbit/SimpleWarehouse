@@ -8,3 +8,5 @@ create-superuser:
 	uv run python src/warehouse/manage.py createsuperuser
 format:
 	uv run python -m black .
+test:
+	uv run python -m pytest -c src/warehouse/pytest.ini -v

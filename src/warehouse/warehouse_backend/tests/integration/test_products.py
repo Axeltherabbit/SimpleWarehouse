@@ -1,0 +1,270 @@
+from decimal import Decimal
+
+import pytest
+from rest_framework import status
+from rest_framework.test import APIClient
+from warehouse_backend.models import Product
+
+
+class ProductTestBase:
+    url = "/api/products/"
+    unauthenticatedClient = APIClient()
+
+
+@pytest.mark.django_db
+class TestProducts:
+    class TestGet(ProductTestBase):
+        def test_get_products(self, authenticated_client):
+            Product.objects.create(
+                name="Test Product",
+                price=Decimal("10.00"),
+                vat=Decimal("22.00"),
+                created_by="testuser",
+            )
+
+            Product.objects.create(
+                name="Test Product 2",
+                price=Decimal("10.00"),
+                vat=Decimal("22.00"),
+                created_by="testuser",
+            )
+
+            response = authenticated_client.get(self.url)
+
+            assert response.status_code == status.HTTP_200_OK
+
+            data = response.data
+
+            if isinstance(data, dict):
+                data = data["results"]
+
+            assert len(data) == 2
+            assert data[0]["name"] == "Test Product"
+            assert data[1]["name"] == "Test Product 2"
+
+        def test_get_a_product(self, authenticated_client):
+            product = Product.objects.create(
+                name="Test Product",
+                price=Decimal("10.00"),
+                vat=Decimal("22.00"),
+                created_by="testuser",
+            )
+
+            response = authenticated_client.get(f"{self.url}{product.id}/")
+
+            assert response.status_code == status.HTTP_200_OK
+
+            data = response.data
+            assert data["id"] == product.id
+            assert data["name"] == product.name
+
+        def test_get_a_product_returns_not_found(self, authenticated_client):
+            response = authenticated_client.get(f"{self.url}{123}/")
+
+            assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    class TestPost(ProductTestBase):
+        def test_create_product(self, authenticated_client):
+            payload = {
+                "name": "Test Product",
+                "price": "10.00",
+                "vat": "22.00",
+            }
+
+            response = authenticated_client.post(
+                self.url,
+                payload,
+                format="json",
+            )
+
+            assert response.status_code == status.HTTP_201_CREATED, response.data
+            assert Product.objects.count() == 1
+
+            product = Product.objects.get(name="Test Product")
+
+            assert product.price == Decimal("10.00")
+            assert product.vat == Decimal("22.00")
+            assert product.is_active is True
+
+        @pytest.mark.parametrize(
+            "price",
+            [
+                "-10.00",
+                "10.999",
+                "invalid",
+                "99999999999.00",
+                "",
+                None,
+                "inf",
+                "NaN",
+                "-inf",
+            ],
+        )
+        def test_create_product_with_invalid_price_returns_bad_request(
+            self, authenticated_client, price
+        ):
+            payload = {
+                "name": "Test Product",
+                "price": price,
+                "vat": "22.00",
+            }
+
+            response = authenticated_client.post(
+                self.url,
+                payload,
+                format="json",
+            )
+
+            assert response.status_code == status.HTTP_400_BAD_REQUEST
+            assert "price" in response.data
+            assert Product.objects.count() == 0
+
+        @pytest.mark.parametrize(
+            "vat",
+            [
+                "-10.00",
+                "10.999",
+                "invalid",
+                "99999999999.00",
+                "",
+                None,
+                "inf",
+                "NaN",
+                "-inf",
+            ],
+        )
+        def test_create_product_with_invalid_vat_returns_bad_request(
+            self, authenticated_client, vat
+        ):
+            payload = {
+                "name": "Test Product",
+                "price": "1.0",
+                "vat": vat,
+            }
+
+            response = authenticated_client.post(
+                self.url,
+                payload,
+                format="json",
+            )
+
+            assert response.status_code == status.HTTP_400_BAD_REQUEST
+            assert "vat" in response.data
+            assert Product.objects.count() == 0
+
+        def test_create_product_without_name_returns_bad_request(
+            self, authenticated_client
+        ):
+            payload = {
+                "price": "10.00",
+                "vat": "22.00",
+            }
+
+            response = authenticated_client.post(
+                self.url,
+                payload,
+                format="json",
+            )
+
+            assert response.status_code == status.HTTP_400_BAD_REQUEST
+            assert "name" in response.data
+            assert Product.objects.count() == 0
+
+        def test_create_product_with_additional_fields_returns_bad_request(
+            self, authenticated_client
+        ):
+            payload = {
+                "name": "TEST",
+                "price": "10.00",
+                "vat": "22.00",
+                "is_active": False,
+            }
+
+            response = authenticated_client.post(
+                self.url,
+                payload,
+                format="json",
+            )
+
+            assert response.status_code == status.HTTP_400_BAD_REQUEST
+            assert "is_active" in response.data
+            assert Product.objects.count() == 0
+
+        def test_create_duplicate_product(self, authenticated_client):
+            payload = {
+                "name": "Test Product",
+                "price": "10.00",
+                "vat": "22.00",
+            }
+
+            first = authenticated_client.post(self.url, payload, format="json")
+
+            second = authenticated_client.post(self.url, payload, format="json")
+
+            assert first.status_code == status.HTTP_201_CREATED
+            assert second.status_code == status.HTTP_400_BAD_REQUEST
+            assert Product.objects.count() == 1
+
+    class TestPatch(ProductTestBase):
+        def test_patch_other_fields_returns_bad_request(self, authenticated_client):
+            payload = {
+                "name": "Test Product",
+                "price": "10.00",
+                "vat": "22.00",
+            }
+
+            authenticated_client.post(self.url, payload, format="json")
+
+            product = Product.objects.get(name=payload["name"])
+
+            update_payload = {
+                "name": "trying name update",
+            }
+
+            response = authenticated_client.patch(
+                f"{self.url}{product.id}/", update_payload, format="json"
+            )
+
+            print(response.data)
+
+            assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+        def test_deactivate_and_activate_product(self, authenticated_client):
+            payload = {
+                "name": "Test Product",
+                "price": "10.00",
+                "vat": "22.00",
+            }
+
+            authenticated_client.post(self.url, payload, format="json")
+
+            product = Product.objects.get(name=payload["name"])
+
+            assert product.is_active == True
+
+            deactivate_payload = {
+                "is_active": False,
+            }
+
+            response_deactivate = authenticated_client.patch(
+                f"{self.url}{product.id}/", deactivate_payload, format="json"
+            )
+
+            assert response_deactivate.status_code == status.HTTP_200_OK
+
+            product = Product.objects.get(name=payload["name"])
+
+            assert product.is_active == False
+
+            activate_payload = {
+                "is_active": True,
+            }
+
+            response_reactivate = authenticated_client.patch(
+                f"{self.url}{product.id}/", activate_payload, format="json"
+            )
+
+            product = Product.objects.get(name=payload["name"])
+
+            assert response_reactivate.status_code == status.HTTP_200_OK
+            assert product.is_active == True
