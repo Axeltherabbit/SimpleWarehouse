@@ -4,7 +4,6 @@ from rest_framework.test import APIClient
 
 
 class TestMethodNotAllowed:
-    url = "/api/products/"
     unauthenticatedClient = APIClient()
 
     @pytest.mark.parametrize(

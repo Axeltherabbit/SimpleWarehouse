@@ -1,6 +1,8 @@
-from django.db import models
 from decimal import Decimal
+
+from auditlog.registry import auditlog
 from django.core.validators import MinValueValidator
+from django.db import models
 
 
 class Product(models.Model):
@@ -16,3 +18,9 @@ class Product(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.CharField(max_length=50)
     is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "products"
+
+
+auditlog.register(Product)

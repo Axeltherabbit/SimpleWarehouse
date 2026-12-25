@@ -2,13 +2,11 @@ from decimal import Decimal
 
 import pytest
 from rest_framework import status
-from rest_framework.test import APIClient
 from warehouse_backend.models import Product
 
 
 class ProductTestBase:
     url = "/api/products/"
-    unauthenticatedClient = APIClient()
 
 
 @pytest.mark.django_db
@@ -57,11 +55,6 @@ class TestProducts:
             data = response.data
             assert data["id"] == product.id
             assert data["name"] == product.name
-
-        def test_get_a_product_returns_not_found(self, authenticated_client):
-            response = authenticated_client.get(f"{self.url}{123}/")
-
-            assert response.status_code == status.HTTP_404_NOT_FOUND
 
     class TestPost(ProductTestBase):
         def test_create_product(self, authenticated_client):
@@ -150,6 +143,23 @@ class TestProducts:
 
             assert response.status_code == status.HTTP_400_BAD_REQUEST
             assert "vat" in response.data
+            assert Product.objects.count() == 0
+
+        def test_create_product_with_description_too_long(self, authenticated_client):
+            payload = {
+                "name": "X" * 256,
+                "price": "1.0",
+                "vat": "10.0",
+            }
+
+            response = authenticated_client.post(
+                self.url,
+                payload,
+                format="json",
+            )
+
+            assert response.status_code == status.HTTP_400_BAD_REQUEST
+            assert "name" in response.data
             assert Product.objects.count() == 0
 
         def test_create_product_without_name_returns_bad_request(

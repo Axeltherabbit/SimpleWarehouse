@@ -8,6 +8,7 @@ class StrictFieldsMixin:
         }
 
         invalid_fields = set(self.initial_data) - writable_fields
+        invalid_fields -= {"csrfmiddlewaretoken"}  # middleware field required in prod
 
         if invalid_fields:
             raise serializers.ValidationError(
