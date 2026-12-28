@@ -54,8 +54,3 @@ test("delivery preserves mixed receipts and wastage in one request", () => {
     reason: "Delivery and wastage",
   });
 });
-
-test("inventory rejects incomplete product responses", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => Response.json([{ id: 1 }]));
-  await assert.rejects(inventory(), /Invalid product response/);
-});

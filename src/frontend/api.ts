@@ -101,23 +101,8 @@ export function movement(
   };
 }
 
-function isProduct(value: unknown): value is Product {
-  if (!value || typeof value !== "object") return false;
-  const p = value as Record<string, unknown>;
-  return (
-    Number.isInteger(p.id) &&
-    Number.isInteger(p.quantity) &&
-    typeof p.is_active === "boolean" &&
-    ["name", "price", "vat", "gross_price"].every(
-      (key) => typeof p[key] === "string",
-    )
-  );
-}
-
 export async function inventory(): Promise<Product[]> {
-  const products = await request("/api/products/");
-  if (!Array.isArray(products) || !products.every(isProduct))
-    throw Error("Invalid product response.");
+  const products = (await request("/api/products/")) as Product[];
   return products.sort((a, b) => a.name.localeCompare(b.name));
 }
 
