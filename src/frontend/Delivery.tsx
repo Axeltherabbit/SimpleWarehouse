@@ -1,9 +1,16 @@
-import React, { useState } from "react";
+import type { FormProps, Product, Lines } from "./types";
+import { useState, type SubmitEvent } from "react";
 import { ArrowLeft, Truck } from "lucide-react";
 import { delivery, request } from "./api";
 
-export default function Delivery({ products, busy, run, cancel, error }) {
-  const [lines, setLines] = useState({});
+export default function Delivery({
+  products,
+  busy,
+  run,
+  cancel,
+  error,
+}: FormProps & { products: Product[]; cancel: () => void }) {
+  const [lines, setLines] = useState<Lines>({});
   const [search, setSearch] = useState("");
   const selected = products.filter((p) => p.id in lines);
   const amounts = Object.values(lines).map(Number);
@@ -13,14 +20,14 @@ export default function Delivery({ products, busy, run, cancel, error }) {
     : amounts.some((amount) => amount > 0)
       ? "Delivery and wastage"
       : "Wastage";
-  const [reason, setReason] = useState(null);
+  const [reason, setReason] = useState<string | null>(null);
   const available = products.filter(
     (p) =>
       !(p.id in lines) &&
       p.name.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
-  function submit(event) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const reference = reason ?? defaultReason;
     run(() => request("/api/stocks/", "POST", delivery(lines, reference)));
@@ -75,7 +82,9 @@ export default function Delivery({ products, busy, run, cancel, error }) {
                     setLines(next);
                   }}
                 />
-                <span>{p.name} ({p.quantity} on hand)</span>
+                <span>
+                  {p.name} ({p.quantity} on hand)
+                </span>
               </label>
               <label>
                 {Number(lines[p.id]) < 0 ? "Wastage" : "Delivery"}

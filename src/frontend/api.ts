@@ -1,3 +1,4 @@
+import type { Product, Direction, Lines, StockRequest } from "./types";
 export class SessionExpired extends Error {}
 
 function csrf() {
@@ -8,14 +9,17 @@ function csrf() {
   return token.split("=")[1];
 }
 
-export async function login(form) {
+export async function login(form: FormData) {
   const url = "/api-auth/login/";
   const page = await fetch(url);
   if (!page.ok) throw Error("Cannot reach the login page.");
-  form.set("next", "/");
+  const credentials = new URLSearchParams({ next: "/" });
+  for (const [name, value] of form) {
+    if (typeof value === "string") credentials.set(name, value);
+  }
   const response = await fetch(url, {
     method: "POST",
-    body: new URLSearchParams(form),
+    body: credentials,
     redirect: "manual",
     headers: { "X-CSRFToken": csrf() },
   });
@@ -39,7 +43,7 @@ export async function logout() {
     throw Error("Sign-out failed.");
 }
 
-function describe(value) {
+function describe(value: unknown): string {
   if (Array.isArray(value)) return value.map(describe).join(" ");
   if (value && typeof value === "object") {
     return Object.entries(value)
@@ -49,8 +53,25 @@ function describe(value) {
   return String(value);
 }
 
-export async function request(url, method = "GET", body) {
-  const headers = { Accept: "application/json" };
+type Pricing = Pick<Product, "price" | "vat">;
+type ApiRequest =
+  | [url: "/api/products/"]
+  | [
+      url: "/api/products/",
+      method: "POST",
+      body: Pricing & Pick<Product, "name">,
+    ]
+  | [
+      url: `/api/products/${number}/`,
+      method: "PATCH",
+      body: Pricing & Pick<Product, "is_active">,
+    ]
+  | [url: "/api/stocks/", method: "POST", body: StockRequest];
+
+export async function request(
+  ...[url, method, body]: ApiRequest
+): Promise<unknown> {
+  const headers: Record<string, string> = { Accept: "application/json" };
   if (body) {
     headers["Content-Type"] = "application/json";
     headers["X-CSRFToken"] = csrf();
@@ -68,19 +89,39 @@ export async function request(url, method = "GET", body) {
   return data;
 }
 
-export function movement(id, quantity, direction, reason) {
+export function movement(
+  id: number,
+  quantity: string,
+  direction: Direction,
+  reason: string,
+): StockRequest {
   return {
     products: [{ id, amount: direction * Number(quantity) }],
     reason: reason.trim(),
   };
 }
 
-export async function inventory() {
+function isProduct(value: unknown): value is Product {
+  if (!value || typeof value !== "object") return false;
+  const p = value as Record<string, unknown>;
+  return (
+    Number.isInteger(p.id) &&
+    Number.isInteger(p.quantity) &&
+    typeof p.is_active === "boolean" &&
+    ["name", "price", "vat", "gross_price"].every(
+      (key) => typeof p[key] === "string",
+    )
+  );
+}
+
+export async function inventory(): Promise<Product[]> {
   const products = await request("/api/products/");
+  if (!Array.isArray(products) || !products.every(isProduct))
+    throw Error("Invalid product response.");
   return products.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function delivery(lines, reason) {
+export function delivery(lines: Lines, reason: string): StockRequest {
   const products = Object.entries(lines).map(([id, value]) => ({
     id: Number(id),
     amount: Number(value),

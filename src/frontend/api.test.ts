@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { delivery, movement } from "./api.js";
+import { delivery, movement, inventory } from "./api.ts";
 
-for (const direction of [1, -1]) {
+for (const direction of [1, -1] as const) {
   test("stock adjustment with direction " + direction, () => {
     assert.deepEqual(movement(4, "3", direction, " count "), {
       products: [{ id: 4, amount: 3 * direction }],
@@ -10,18 +10,25 @@ for (const direction of [1, -1]) {
     });
   });
 }
-test("inventory uses backend quantities and prices without loading movement history", async (t) => {
-  const { inventory } = await import("./api.js");
-  t.mock.method(globalThis, "fetch", async (url) => {
+test("inventory returns the quantity and gross price supplied by the API", async (t) => {
+  const fetchMock = t.mock.method(globalThis, "fetch", async (url: string) => {
     assert.equal(url, "/api/products/");
     return Response.json([
-      { id: 1, name: "Tea", quantity: 7, gross_price: "12.20" },
+      {
+        id: 1,
+        name: "Tea",
+        price: "10.00",
+        vat: "22.00",
+        is_active: true,
+        quantity: 7,
+        gross_price: "12.20",
+      },
     ]);
   });
   const [item] = await inventory();
   assert.equal(item.quantity, 7);
   assert.equal(item.gross_price, "12.20");
-  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(fetchMock.mock.callCount(), 1);
 });
 test("delivery combines selected products under one reference", () => {
   assert.deepEqual(delivery({ 3: "5", 7: "2" }, " D-10 "), {
@@ -33,7 +40,8 @@ test("delivery combines selected products under one reference", () => {
   });
 });
 test("delivery rejects empty and invalid lines", () => {
-  for (const lines of [{}, { 1: "0" }, { 1: "-0.5" }, { 1: "1.2" }, { 1: "" }])
+  assert.throws(() => delivery({}, "Delivery"));
+  for (const lines of [{ 1: "0" }, { 1: "-0.5" }, { 1: "1.2" }, { 1: "" }])
     assert.throws(() => delivery(lines, "Delivery"));
 });
 
@@ -45,4 +53,9 @@ test("delivery preserves mixed receipts and wastage in one request", () => {
     ],
     reason: "Delivery and wastage",
   });
+});
+
+test("inventory rejects incomplete product responses", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json([{ id: 1 }]));
+  await assert.rejects(inventory(), /Invalid product response/);
 });
