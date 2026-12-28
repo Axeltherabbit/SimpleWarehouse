@@ -18,13 +18,18 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 from rest_framework import routers
-
-from warehouse_backend.views import ProductViewSet, UserViewSet
+from warehouse_backend.views.product import ProductViewSet
+from warehouse_backend.views.stock import StockMovementViewSet
+from warehouse_backend.views.user import UserViewSet
 
 router = routers.DefaultRouter()
 router.register(r"users", UserViewSet)
 router.register(r"products", ProductViewSet)
-
+router.register(
+    r"stocks",
+    StockMovementViewSet,
+    basename="stocks",
+)
 
 urlpatterns = [
     path("admin/", admin.site.urls),

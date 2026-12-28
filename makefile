@@ -7,6 +7,18 @@ make-migrations:
 create-superuser:
 	uv run python src/warehouse/manage.py createsuperuser
 format:
+	uv run ruff check --select I,F401 --fix .
 	uv run python -m black .
+db:
+	sudo docker compose up -d
+teardown:
+	sudo docker compose down
 test:
-	uv run python -m pytest -c src/warehouse/pytest.ini -v
+	uv run python -m pytest -c src/warehouse/pytest.ini -v $(if $(PATTERN),-k "$(PATTERN)")
+
+ifeq ($(firstword $(MAKECMDGOALS)),test)
+PATTERN := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
+
+$(PATTERN):
+	@:
+endif

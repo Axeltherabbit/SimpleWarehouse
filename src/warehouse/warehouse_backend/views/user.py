@@ -1,7 +1,6 @@
 from django.contrib.auth.models import User
 from rest_framework import viewsets
-
-from warehouse_backend.serializers import UserSerializer
+from warehouse_backend.serializers.user import UserSerializer
 
 
 class UserViewSet(viewsets.ModelViewSet):

@@ -11,6 +11,7 @@ class TestMethodNotAllowed:
         [
             {"url": "/api/products/1/", "methods": ["delete", "put", "post"]},
             {"url": "/api/products/", "methods": ["delete", "put", "patch"]},
+            {"url": "/api/stocks/", "methods": ["delete", "put", "patch"]},
         ],
     )
     def test_method_not_allowed(self, authenticated_client, testCase):
@@ -23,10 +24,7 @@ class TestMethodNotAllowed:
 
     @pytest.mark.parametrize(
         "url",
-        [
-            "/api/products/1/",
-            "/api/products/",
-        ],
+        ["/api/products/1/", "/api/products/", "/api/stocks/"],
     )
     def test_unauthenticated_client_returns_forbidden(self, authenticated_client, url):
         for method in ["delete", "put", "patch", "post", "get"]:

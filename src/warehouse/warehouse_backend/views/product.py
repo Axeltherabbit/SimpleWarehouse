@@ -1,7 +1,10 @@
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
-from warehouse_backend.models import Product
-from warehouse_backend.serializers import ProductSerializer, ProductUpdateSerializer
+from warehouse_backend.models.product import Product
+from warehouse_backend.serializers.product import (
+    ProductSerializer,
+    ProductUpdateSerializer,
+)
 
 
 class ProductViewSet(viewsets.ModelViewSet):

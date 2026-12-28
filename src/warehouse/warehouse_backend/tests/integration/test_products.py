@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 from rest_framework import status
-from warehouse_backend.models import Product
+from warehouse_backend.models.product import Product
 
 
 class ProductTestBase:
@@ -48,12 +48,12 @@ class TestProducts:
                 created_by="testuser",
             )
 
-            response = authenticated_client.get(f"{self.url}{product.id}/")
+            response = authenticated_client.get(f"{self.url}{product.pk}/")
 
             assert response.status_code == status.HTTP_200_OK
 
             data = response.data
-            assert data["id"] == product.id
+            assert data["id"] == product.pk
             assert data["name"] == product.name
 
     class TestPost(ProductTestBase):
@@ -234,7 +234,7 @@ class TestProducts:
             }
 
             response = authenticated_client.patch(
-                f"{self.url}{product.id}/", update_payload, format="json"
+                f"{self.url}{product.pk}/", update_payload, format="json"
             )
 
             print(response.data)
@@ -259,7 +259,7 @@ class TestProducts:
             }
 
             response_deactivate = authenticated_client.patch(
-                f"{self.url}{product.id}/", deactivate_payload, format="json"
+                f"{self.url}{product.pk}/", deactivate_payload, format="json"
             )
 
             assert response_deactivate.status_code == status.HTTP_200_OK
@@ -273,7 +273,7 @@ class TestProducts:
             }
 
             response_reactivate = authenticated_client.patch(
-                f"{self.url}{product.id}/", activate_payload, format="json"
+                f"{self.url}{product.pk}/", activate_payload, format="json"
             )
 
             product = Product.objects.get(name=payload["name"])
@@ -299,7 +299,7 @@ class TestProducts:
             }
 
             response_update = authenticated_client.patch(
-                f"{self.url}{product.id}/", patch_payload, format="json"
+                f"{self.url}{product.pk}/", patch_payload, format="json"
             )
 
             assert response_update.status_code == status.HTTP_200_OK
@@ -326,7 +326,7 @@ class TestProducts:
             }
 
             response_update = authenticated_client.patch(
-                f"{self.url}{product.id}/", patch_payload, format="json"
+                f"{self.url}{product.pk}/", patch_payload, format="json"
             )
 
             assert response_update.status_code == status.HTTP_200_OK
@@ -353,7 +353,7 @@ class TestProducts:
             patch_payload = {"price": "15.00", "vat": "20.00", "is_active": False}
 
             response_update = authenticated_client.patch(
-                f"{self.url}{product.id}/", patch_payload, format="json"
+                f"{self.url}{product.pk}/", patch_payload, format="json"
             )
 
             assert response_update.status_code == status.HTTP_200_OK
