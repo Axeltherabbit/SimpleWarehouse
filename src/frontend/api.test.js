@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { delivery, movement } from "./api.js";
+
+for (const direction of [1, -1]) {
+  test("stock adjustment with direction " + direction, () => {
+    assert.deepEqual(movement(4, "3", direction, " count "), {
+      products: [{ id: 4, amount: 3 * direction }],
+      reason: "count",
+    });
+  });
+}
+test("inventory uses backend quantities and prices without loading movement history", async (t) => {
+  const { inventory } = await import("./api.js");
+  t.mock.method(globalThis, "fetch", async (url) => {
+    assert.equal(url, "/api/products/");
+    return Response.json([
+      { id: 1, name: "Tea", quantity: 7, gross_price: "12.20" },
+    ]);
+  });
+  const [item] = await inventory();
+  assert.equal(item.quantity, 7);
+  assert.equal(item.gross_price, "12.20");
+  assert.equal(fetch.mock.callCount(), 1);
+});
+test("delivery combines selected products under one reference", () => {
+  assert.deepEqual(delivery({ 3: "5", 7: "2" }, " D-10 "), {
+    products: [
+      { id: 3, amount: 5 },
+      { id: 7, amount: 2 },
+    ],
+    reason: "D-10",
+  });
+});
+test("delivery rejects empty and invalid lines", () => {
+  for (const lines of [{}, { 1: "0" }, { 1: "-1" }, { 1: "1.2" }, { 1: "" }])
+    assert.throws(() => delivery(lines, "Delivery"));
+});
