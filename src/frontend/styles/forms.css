@@ -1,0 +1,51 @@
+.login {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at top left, #185d60, #142d40 70%);
+  padding: 16px;
+}
+dialog,
+.login form {
+  width: min(420px, 100%);
+  color: inherit;
+}
+dialog {
+  border: none;
+  padding: 0;
+  border-radius: 15px;
+}
+dialog::backdrop {
+  background: #10263799;
+}
+form {
+  padding: 30px;
+  display: grid;
+  gap: 20px;
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-weight: 500;
+  min-width: 0;
+  width: 100%;
+}
+input {
+  width: 100%;
+  font-weight: 400;
+}
+.check input {
+  width: auto;
+}
+[role="alert"] {
+  padding: 12px;
+  background: #ffedeb;
+  color: #972921;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+@media (max-width: 960px) {
+  form {
+    padding: 20px;
+  }
+}

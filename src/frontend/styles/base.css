@@ -1,0 +1,131 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f5f7fa;
+  color: #19283d;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+header {
+  background: #142d40;
+  color: white;
+  padding: 17px 0;
+}
+.wrap {
+  width: min(1120px, 93%);
+  margin: auto;
+}
+main.wrap {
+  padding: 42px 0;
+}
+.row,
+.brand,
+button,
+.tools,
+.actions,
+section,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.row {
+  justify-content: space-between;
+}
+.brand {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+}
+svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.brand svg {
+  height: 30px;
+  width: 30px;
+  color: #24b99f;
+}
+h1,
+h2 {
+  margin: 0;
+  letter-spacing: -1px;
+}
+button,
+input,
+select {
+  font: inherit;
+  border: 1px solid #d6dfe7;
+  border-radius: 8px;
+  padding: 10px 13px;
+  background: white;
+  color: inherit;
+  min-width: 0;
+}
+button {
+  cursor: pointer;
+  justify-content: center;
+  color: white;
+  background: #067565;
+  font-size: 14px;
+  font-weight: 600;
+  border-color: transparent;
+  gap: 6px;
+}
+button:hover {
+  filter: brightness(0.91);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.plain,
+.outline {
+  color: inherit;
+  background: transparent;
+}
+.plain:hover,
+.outline:hover {
+  background: #899db722;
+}
+.outline {
+  border-color: #d6dfe7;
+}
+section {
+  margin: 8px 0 26px;
+  color: #546678;
+  font-size: 14px;
+}
+.panel,
+form {
+  background: white;
+  border: 1px solid #dee5ec;
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px #25354a06;
+}
+strong {
+  overflow-wrap: anywhere;
+}
+p {
+  text-align: center;
+  padding: 42px 16px;
+  color: #546678;
+}
+@media (max-width: 960px) {
+  main.wrap {
+    padding: 24px 0;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  .brand {
+    font-size: 16px;
+  }
+  button {
+    padding: 10px;
+  }
+}
