@@ -1,12 +1,16 @@
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from rest_framework import status
 from warehouse_backend.models.product import Product
+from warehouse_backend.serializers.product import ProductResponse
+from warehouse_backend.tests.integration.test_helpers import create_product
 
 
 class ProductTestBase:
     url = "/api/products/"
+    urlstock = "/api/stocks/"
 
 
 @pytest.mark.django_db
@@ -55,6 +59,45 @@ class TestProducts:
             data = response.data
             assert data["id"] == product.pk
             assert data["name"] == product.name
+            assert data["vat"] == "22.00"
+            assert data["price"] == "10.00"
+            assert data["gross_price"] == "12.20"
+            assert data["quantity"] == 0
+
+        def test_should_get_correct_product_quantity_after_stock_movement(
+            self, authenticated_client
+        ):
+            product: ProductResponse = create_product(
+                authenticated_client,
+                name="Test Product",
+                price="10.00",
+                vat="22.00",
+            )
+
+            payload: dict[str, Any] = {
+                "products": [
+                    {
+                        "id": product["id"],
+                        "amount": 10,
+                    }
+                ],
+                "reason": "Received delivery",
+            }
+
+            responseMovement = authenticated_client.post(
+                self.urlstock,
+                payload,
+                format="json",
+            )
+
+            assert responseMovement.status_code == status.HTTP_201_CREATED
+
+            responseProduct = authenticated_client.get(f"{self.url}{product["id"]}/")
+
+            assert responseProduct.status_code == status.HTTP_200_OK
+
+            data = responseProduct.data
+            assert data["quantity"] == 10
 
     class TestPost(ProductTestBase):
         def test_create_product(self, authenticated_client):

@@ -1,3 +1,4 @@
+from decimal import ROUND_HALF_UP, Decimal
 from typing import TypedDict
 
 from rest_framework import serializers
@@ -7,10 +8,40 @@ from .mixins import StrictFieldsMixin
 
 
 class ProductSerializer(StrictFieldsMixin, serializers.HyperlinkedModelSerializer):
+    gross_price = serializers.SerializerMethodField()
+    quantity = serializers.SerializerMethodField()
+
     class Meta:
         model = Product
-        fields = ["id", "name", "price", "vat", "created_at", "created_by", "is_active"]
-        read_only_fields = ["id", "created_at", "created_by", "is_active"]
+        fields = [
+            "id",
+            "name",
+            "price",
+            "vat",
+            "created_at",
+            "created_by",
+            "is_active",
+            "quantity",
+            "gross_price",
+        ]
+        read_only_fields = [
+            "id",
+            "created_at",
+            "created_by",
+            "is_active",
+            "quantity",
+            "gross_price",
+        ]
+
+    def get_gross_price(self, obj):
+        gross_price = obj.price * (1 + obj.vat / Decimal("100"))
+        return str(gross_price.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+    def get_quantity(self, obj: Product) -> int:
+        if hasattr(obj, "stock_quantity"):
+            return obj.stock_quantity.amount
+
+        return 0
 
 
 class ProductResponse(TypedDict):
@@ -21,6 +52,8 @@ class ProductResponse(TypedDict):
     created_at: str
     created_by: str
     is_active: bool
+    gross_price: str
+    quantity: int
 
 
 class ProductUpdateSerializer(
