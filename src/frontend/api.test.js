@@ -33,6 +33,16 @@ test("delivery combines selected products under one reference", () => {
   });
 });
 test("delivery rejects empty and invalid lines", () => {
-  for (const lines of [{}, { 1: "0" }, { 1: "-1" }, { 1: "1.2" }, { 1: "" }])
+  for (const lines of [{}, { 1: "0" }, { 1: "-0.5" }, { 1: "1.2" }, { 1: "" }])
     assert.throws(() => delivery(lines, "Delivery"));
+});
+
+test("delivery preserves mixed receipts and wastage in one request", () => {
+  assert.deepEqual(delivery({ 3: "5", 7: "-2" }, "Delivery and wastage"), {
+    products: [
+      { id: 3, amount: 5 },
+      { id: 7, amount: -2 },
+    ],
+    reason: "Delivery and wastage",
+  });
 });

@@ -226,7 +226,7 @@ function App() {
       saved = Boolean(editor || receiving);
       if (receiving) {
         setReceiving(false);
-        setNotice("Delivery recorded.");
+        setNotice("Stock changes saved.");
       }
       setEditor(null);
       if (saved) {

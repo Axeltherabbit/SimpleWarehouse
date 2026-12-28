@@ -87,8 +87,8 @@ export function delivery(lines, reason) {
   }));
   if (
     !products.length ||
-    products.some(({ amount }) => !Number.isInteger(amount) || amount < 1)
+    products.some(({ amount }) => !Number.isInteger(amount) || amount === 0)
   )
-    throw Error("Select products and enter positive whole quantities.");
+    throw Error("Select products and enter non-zero whole quantities.");
   return { products, reason: reason.trim() };
 }

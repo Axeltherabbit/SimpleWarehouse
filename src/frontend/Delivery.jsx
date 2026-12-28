@@ -6,6 +6,14 @@ export default function Delivery({ products, busy, run, cancel, error }) {
   const [lines, setLines] = useState({});
   const [search, setSearch] = useState("");
   const selected = products.filter((p) => p.id in lines);
+  const amounts = Object.values(lines).map(Number);
+  const hasWaste = amounts.some((amount) => amount < 0);
+  const defaultReason = !hasWaste
+    ? "Delivery"
+    : amounts.some((amount) => amount > 0)
+      ? "Delivery and wastage"
+      : "Wastage";
+  const [reason, setReason] = useState(null);
   const available = products.filter(
     (p) =>
       !(p.id in lines) &&
@@ -14,8 +22,8 @@ export default function Delivery({ products, busy, run, cancel, error }) {
 
   function submit(event) {
     event.preventDefault();
-    const reason = new FormData(event.currentTarget).get("reason");
-    run(() => request("/api/stocks/", "POST", delivery(lines, reason)));
+    const reference = reason ?? defaultReason;
+    run(() => request("/api/stocks/", "POST", delivery(lines, reference)));
   }
 
   return (
@@ -51,9 +59,10 @@ export default function Delivery({ products, busy, run, cancel, error }) {
         </fieldset>
         <fieldset disabled={busy}>
           <h2>Selected ({selected.length})</h2>
-          {!selected.length && (
-            <span>Select products to enter received quantities.</span>
-          )}
+          <span>
+            Enter positive quantities for deliveries and negative quantities for
+            wastage. Use one net change per product.
+          </span>
           {selected.map((p) => (
             <div key={p.id} className="row line">
               <label className="check">
@@ -66,14 +75,14 @@ export default function Delivery({ products, busy, run, cancel, error }) {
                     setLines(next);
                   }}
                 />
-                {p.name}
+                <span>{p.name} ({p.quantity} on hand)</span>
               </label>
               <label>
-                Received
+                {Number(lines[p.id]) < 0 ? "Wastage" : "Delivery"}
                 <input
-                  aria-label={"Received " + p.name}
+                  aria-label={"Change for " + p.name}
                   type="number"
-                  min="1"
+                  min={-p.quantity}
                   max={2147483647 - p.quantity}
                   required
                   value={lines[p.id]}
@@ -91,12 +100,13 @@ export default function Delivery({ products, busy, run, cancel, error }) {
               required
               maxLength={50}
               pattern=".*\S.*"
-              defaultValue="Delivery"
+              value={reason ?? defaultReason}
+              onChange={(e) => setReason(e.target.value)}
             />
           </label>
           {error}
           <button disabled={!selected.length}>
-            <Truck /> {busy ? "Saving…" : "Receive delivery"}
+            <Truck /> {busy ? "Saving…" : "Save stock changes"}
           </button>
         </fieldset>
       </form>

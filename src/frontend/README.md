@@ -4,4 +4,4 @@ With Django running on port 8000, run `npm ci` and `npm run dev` here using Node
 
 Run `npm test` for unit tests and `npm run build` for production.
 
-Inventory shows quantity and gross_price from Django. Use Receive delivery to select active products and submit all received quantities with one shared reason. Product names are fixed after creation.
+Inventory shows quantity and gross_price from Django. Use Receive delivery to select active products and submit deliveries (positive) and wastage (negative) together with one shared reason. Product names are fixed after creation.
