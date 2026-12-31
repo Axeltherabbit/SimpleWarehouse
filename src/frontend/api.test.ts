@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { delivery, movement, inventory } from "./api.ts";
+import {
+  delivery,
+  movement,
+  inventory,
+  stockMovementRequests,
+  stockMovementRequest,
+  SessionExpired,
+} from "./api.ts";
+import { auditHref, auditRoute } from "./audit.ts";
 
 for (const direction of [1, -1] as const) {
   test("stock adjustment with direction " + direction, () => {
@@ -53,4 +61,67 @@ test("delivery preserves mixed receipts and wastage in one request", () => {
     ],
     reason: "Delivery and wastage",
   });
+});
+
+const auditRequest = {
+  id: 21,
+  reason: "Delivery and wastage",
+  created_at: "2026-12-30T12:00:00Z",
+  created_by: "testuser",
+  movements: [
+    { id: 11, product: 3, amount: 5 },
+    { id: 12, product: 7, amount: -2 },
+  ],
+};
+
+test("stock audit retrieves only the requested page with pagination metadata", async (t) => {
+  const page = {
+    count: 42,
+    previous: "http://localhost:8000/api/stocks/",
+    next: "http://localhost:8000/api/stocks/?page=3",
+    results: [auditRequest],
+  };
+  const fetchMock = t.mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) => {
+    assert.equal(url, "/api/stocks/?page=2");
+    assert.equal(init?.method, undefined);
+    return Response.json(page);
+  });
+  assert.deepEqual(await stockMovementRequests(2), page);
+  assert.equal(fetchMock.mock.callCount(), 1);
+});
+
+test("stock audit preserves empty response and disabled pagination links", async (t) => {
+  const page = { count: 0, previous: null, next: null, results: [] };
+  t.mock.method(globalThis, "fetch", async () => Response.json(page));
+  assert.deepEqual(await stockMovementRequests(1), page);
+});
+
+test("stock audit retrieves details with signed product movements", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) => {
+    assert.equal(url, "/api/stocks/21/");
+    assert.equal(init?.method, undefined);
+    return Response.json(auditRequest);
+  });
+  assert.deepEqual(await stockMovementRequest(21), auditRequest);
+});
+
+test("stock audit handles missing requests and expired sessions", async (t) => {
+  const fetchMock = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ detail: "Not found." }, { status: 404 }),
+  );
+  await assert.rejects(stockMovementRequest(21), /Not found/);
+  fetchMock.mock.mockImplementation(async () =>
+    Response.json({ detail: "Authentication required." }, { status: 403 }),
+  );
+  await assert.rejects(stockMovementRequests(1), SessionExpired);
+});
+
+test("audit navigation preserves the page in request detail links", () => {
+  assert.deepEqual(auditRoute(auditHref(2, 21)), { page: 2, id: 21 });
+  assert.deepEqual(auditRoute(auditHref(2)), { page: 2, id: null });
+  assert.deepEqual(auditRoute(auditHref(1)), { page: 1, id: null });
+  assert.deepEqual(auditRoute("#/audit?page=0"), { page: 1, id: null });
+  assert.equal(auditRoute("#/audit/0"), null);
+  assert.equal(auditRoute("#/audit/invalid"), null);
+  assert.equal(auditRoute("#"), null);
 });

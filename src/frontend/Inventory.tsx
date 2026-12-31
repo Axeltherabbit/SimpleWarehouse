@@ -7,6 +7,7 @@ import {
   Minus,
   Pencil,
   RefreshCw,
+  History,
 } from "lucide-react";
 import type { Product, EditorState } from "./types";
 export const initialFilters = { query: "", filter: "All" };
@@ -18,6 +19,7 @@ interface Props {
   notice: string;
   error: ReactNode;
   openDelivery: () => void;
+  openAudit: () => void;
   openEditor: (state: EditorState) => void;
   refresh: () => void;
 }
@@ -29,6 +31,7 @@ export function Inventory({
   notice,
   error,
   openDelivery,
+  openAudit,
   openEditor,
   refresh,
 }: Props) {
@@ -45,6 +48,10 @@ export function Inventory({
     <main className="wrap">
       <div className="row inventory-title">
         <h1 style={{ marginRight: "auto" }}>Inventory</h1>
+        <button className="outline" disabled={busy} onClick={openAudit}>
+          <History />
+          Stock audit
+        </button>
         <button className="outline" disabled={busy} onClick={openDelivery}>
           <Truck />
           Receive delivery
