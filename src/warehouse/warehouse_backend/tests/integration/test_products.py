@@ -62,6 +62,7 @@ class TestProducts:
             assert data["vat"] == "22.00"
             assert data["price"] == "10.00"
             assert data["gross_price"] == "12.20"
+            assert data["net_stock_value"] == "0.00"
             assert data["quantity"] == 0
 
         def test_should_get_correct_product_quantity_after_stock_movement(
@@ -98,6 +99,7 @@ class TestProducts:
 
             data = responseProduct.data
             assert data["quantity"] == 10
+            assert data["net_stock_value"] == "100.00"
 
     class TestPost(ProductTestBase):
         def test_create_product(self, authenticated_client):

@@ -8,6 +8,7 @@ from .mixins import StrictFieldsMixin
 
 
 class ProductSerializer(StrictFieldsMixin, serializers.HyperlinkedModelSerializer):
+    net_stock_value = serializers.SerializerMethodField()
     gross_price = serializers.SerializerMethodField()
     quantity = serializers.SerializerMethodField()
 
@@ -23,6 +24,7 @@ class ProductSerializer(StrictFieldsMixin, serializers.HyperlinkedModelSerialize
             "is_active",
             "quantity",
             "gross_price",
+            "net_stock_value",
         ]
         read_only_fields = [
             "id",
@@ -31,6 +33,7 @@ class ProductSerializer(StrictFieldsMixin, serializers.HyperlinkedModelSerialize
             "is_active",
             "quantity",
             "gross_price",
+            "net_stock_value",
         ]
 
     def get_gross_price(self, obj):
@@ -43,6 +46,10 @@ class ProductSerializer(StrictFieldsMixin, serializers.HyperlinkedModelSerialize
 
         return 0
 
+    def get_net_stock_value(self, obj: Product) -> str:
+        net_stock_value = obj.price * self.get_quantity(obj)
+        return str(net_stock_value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
 
 class ProductResponse(TypedDict):
     id: int
@@ -54,6 +61,7 @@ class ProductResponse(TypedDict):
     is_active: bool
     gross_price: str
     quantity: int
+    net_stock_value: str
 
 
 class ProductUpdateSerializer(
