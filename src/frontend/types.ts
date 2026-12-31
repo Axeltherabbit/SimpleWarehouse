@@ -21,6 +21,27 @@ export interface StockRequest {
   reason: string;
 }
 
+export interface StockMovement {
+  id: number;
+  product: number;
+  amount: number;
+}
+
+export interface StockMovementRequest {
+  id: number;
+  reason: string;
+  created_at: string;
+  created_by: string;
+  movements: StockMovement[];
+}
+
+export interface StockMovementPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: StockMovementRequest[];
+}
+
 export type Action = () => Promise<unknown>;
 export interface FormProps {
   busy: boolean;

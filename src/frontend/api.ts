@@ -1,4 +1,11 @@
-import type { Product, Direction, Lines, StockRequest } from "./types";
+import type {
+  Product,
+  Direction,
+  Lines,
+  StockRequest,
+  StockMovementPage,
+  StockMovementRequest,
+} from "./types";
 export class SessionExpired extends Error {}
 
 function csrf() {
@@ -66,6 +73,8 @@ type ApiRequest =
       method: "PATCH",
       body: Pricing & Pick<Product, "is_active">,
     ]
+  | [url: `/api/stocks/?page=${number}`]
+  | [url: `/api/stocks/${number}/`]
   | [url: "/api/stocks/", method: "POST", body: StockRequest];
 
 export async function request(
@@ -104,6 +113,14 @@ export function movement(
 export async function inventory(): Promise<Product[]> {
   const products = (await request("/api/products/")) as Product[];
   return products.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function stockMovementRequests(page: number): Promise<StockMovementPage> {
+  return (await request(`/api/stocks/?page=${page}`)) as StockMovementPage;
+}
+
+export async function stockMovementRequest(id: number): Promise<StockMovementRequest> {
+  return (await request(`/api/stocks/${id}/`)) as StockMovementRequest;
 }
 
 export function delivery(lines: Lines, reason: string): StockRequest {

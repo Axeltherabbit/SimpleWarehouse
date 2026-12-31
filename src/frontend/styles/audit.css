@@ -1,0 +1,95 @@
+.audit-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 13px;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.audit-link:hover {
+  background: #899db722;
+}
+.audit-link.outline {
+  border: 1px solid #d6dfe7;
+}
+.audit-table-scroll {
+  overflow-x: auto;
+}
+.audit-table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+.audit-table th,
+.audit-table td {
+  padding: 16px 22px;
+  border-bottom: 1px solid #e7edf1;
+  overflow-wrap: anywhere;
+}
+.audit-table th {
+  background: #f8fafc;
+  color: #536679;
+  font-size: 13px;
+}
+.audit-table a {
+  color: #067565;
+  font-weight: 600;
+}
+.audit-table time {
+  white-space: nowrap;
+}
+.audit-pagination {
+  padding: 16px 22px;
+  flex-wrap: wrap;
+  color: #546678;
+}
+.audit-page-links {
+  display: flex;
+  gap: 8px;
+}
+.audit-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 22px;
+  margin: 20px 0 26px;
+}
+.audit-metadata div {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.audit-metadata dt {
+  color: #536679;
+  font-size: 13px;
+  font-weight: 600;
+}
+.audit-metadata dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.audit-add,
+.audit-remove {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.audit-add { color: #067565; }
+.audit-remove { color: #972921; }
+.audit-metadata + h2 {
+  margin-bottom: 12px;
+}
+@media (max-width: 700px) {
+  .audit-table th,
+  .audit-table td {
+    padding: 12px;
+  }
+  .audit-pagination {
+    padding: 12px;
+  }
+  .audit-table time {
+    white-space: normal;
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { LogOut } from "lucide-react";
 import { inventory, logout, SessionExpired } from "./api";
 import type { Action, Product, EditorState } from "./types";
@@ -7,10 +7,13 @@ import { Login, loginPending } from "./Login";
 import { Inventory, initialFilters } from "./Inventory";
 import { Editor } from "./Editor";
 import Delivery from "./Delivery";
+import { StockAudit, StockAuditDetails } from "./StockAudit";
+import { auditRoute } from "./audit";
 
 export function App() {
   const [filters, setFilters] = useState(initialFilters);
   const [receiving, setReceiving] = useState(false);
+  const [route, setRoute] = useState(() => auditRoute(window.location.hash));
   const [notice, setNotice] = useState("");
   const [items, setItems] = useState<Product[] | null>(null);
   const [busy, setBusy] = useState(true);
@@ -18,12 +21,36 @@ export function App() {
   const [editor, setEditor] = useState<EditorState | null>(null);
   const alert = error && <div role="alert">{error}</div>;
 
-  function reset() {
+  const reset = useCallback(() => {
     setReceiving(false);
     setItems(null);
     setFilters(initialFilters);
     setEditor(null);
-  }
+    setRoute(null);
+    if (auditRoute(window.location.hash)) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, []);
+
+  const auditSessionExpired = useCallback(() => {
+    reset();
+    setError("Please sign in again.");
+  }, [reset]);
+
+  useEffect(() => {
+    function handleHashChange() {
+      const next = auditRoute(window.location.hash);
+      setRoute(next);
+      if (next) {
+        setReceiving(false);
+        setEditor(null);
+        setNotice("");
+        setError("");
+      }
+    }
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
 
   async function run(action?: Action | null, initial = false) {
     setNotice("");
@@ -72,7 +99,24 @@ export function App() {
           </button>
         </div>
       </header>
-      {receiving ? (
+      {route && alert}
+      {route ? (
+        route.id === null ? (
+          <StockAudit
+            key={route.page}
+            page={route.page}
+            onSessionExpired={auditSessionExpired}
+          />
+        ) : (
+          <StockAuditDetails
+            key={route.id}
+            id={route.id}
+            page={route.page}
+            products={items}
+            onSessionExpired={auditSessionExpired}
+          />
+        )
+      ) : receiving ? (
         <Delivery
           products={items.filter((p) => p.is_active)}
           busy={busy}
@@ -91,6 +135,9 @@ export function App() {
           busy={busy}
           notice={notice}
           error={!editor && alert}
+          openAudit={() => {
+            window.location.hash = "/audit";
+          }}
           openDelivery={() => {
             setReceiving(true);
             setError("");
