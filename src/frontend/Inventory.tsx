@@ -10,6 +10,7 @@ import {
   History,
 } from "lucide-react";
 import type { Product, EditorState } from "./types";
+import { totalNetStockValue } from "./stockValue";
 export const initialFilters = { query: "", filter: "All" };
 interface Props {
   filters: typeof initialFilters;
@@ -61,8 +62,14 @@ export function Inventory({
           New product
         </button>
       </div>
-      <section>
-        <Box /> {active.length} active products
+      <section className="inventory-summary">
+        <span className="active-count">
+          <Box /> {active.length} active products
+        </span>
+        <span className="inventory-total">
+          Total net stock value (all products)
+          <strong>€{totalNetStockValue(items)}</strong>
+        </span>
       </section>
       {notice && <section role="status">{notice}</section>}
       {error}
@@ -104,6 +111,7 @@ export function Inventory({
           <span>VAT</span>
           <span>Gross price</span>
           <span>On hand</span>
+          <span>Net stock value</span>
           <span>Actions</span>
         </div>
         {visible.map((p) => (
@@ -122,6 +130,9 @@ export function Inventory({
               <i>Gross </i>€{p.gross_price}
             </span>
             <b className="stock">{p.quantity} units</b>
+            <span className="stock-value">
+              <i>Net stock value </i>€{p.net_stock_value}
+            </span>
             <div className="actions">
               <button
                 className="outline"

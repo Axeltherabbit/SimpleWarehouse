@@ -9,6 +9,7 @@ import {
   SessionExpired,
 } from "./api.ts";
 import { auditHref, auditRoute } from "./audit.ts";
+import { totalNetStockValue } from "./stockValue.ts";
 
 for (const direction of [1, -1] as const) {
   test("stock adjustment with direction " + direction, () => {
@@ -18,7 +19,7 @@ for (const direction of [1, -1] as const) {
     });
   });
 }
-test("inventory returns the quantity and gross price supplied by the API", async (t) => {
+test("inventory returns the quantity, gross price and net stock value supplied by the API", async (t) => {
   const fetchMock = t.mock.method(globalThis, "fetch", async (url: string) => {
     assert.equal(url, "/api/products/");
     return Response.json([
@@ -30,12 +31,14 @@ test("inventory returns the quantity and gross price supplied by the API", async
         is_active: true,
         quantity: 7,
         gross_price: "12.20",
+        net_stock_value: "70.00",
       },
     ]);
   });
   const [item] = await inventory();
   assert.equal(item.quantity, 7);
   assert.equal(item.gross_price, "12.20");
+  assert.equal(item.net_stock_value, "70.00");
   assert.equal(fetchMock.mock.callCount(), 1);
 });
 test("delivery combines selected products under one reference", () => {
@@ -124,4 +127,23 @@ test("audit navigation preserves the page in request detail links", () => {
   assert.equal(auditRoute("#/audit/0"), null);
   assert.equal(auditRoute("#/audit/invalid"), null);
   assert.equal(auditRoute("#"), null);
+});
+
+test("total net stock value sums the backend decimal strings exactly", () => {
+  assert.equal(totalNetStockValue([]), "0.00");
+  assert.equal(totalNetStockValue([
+    { net_stock_value: "0.10" },
+    { net_stock_value: "0.20" },
+    { net_stock_value: "9.70" },
+    { net_stock_value: "0.00" },
+  ]), "10.00");
+  assert.equal(totalNetStockValue([
+    { net_stock_value: "90071992547409.91" },
+    { net_stock_value: "0.02" },
+  ]), "90071992547409.93");
+});
+
+test("delivery rejects a selected line still at its zero default", () => {
+  assert.throws(() => delivery({ 3: "0", 7: "2" }, "Delivery"),
+    /non-zero whole quantities/);
 });
