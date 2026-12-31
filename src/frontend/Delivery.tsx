@@ -14,6 +14,9 @@ export default function Delivery({
   const [search, setSearch] = useState("");
   const selected = products.filter((p) => p.id in lines);
   const amounts = Object.values(lines).map(Number);
+  const canSave = amounts.length > 0 && amounts.every(
+    (amount) => Number.isInteger(amount) && amount !== 0,
+  );
   const hasWaste = amounts.some((amount) => amount < 0);
   const defaultReason = !hasWaste
     ? "Delivery"
@@ -56,7 +59,7 @@ export default function Delivery({
               <label className="check" key={p.id}>
                 <input
                   type="checkbox"
-                  onChange={() => setLines({ ...lines, [p.id]: "1" })}
+                  onChange={() => setLines({ ...lines, [p.id]: "0" })}
                 />
                 {p.name}
               </label>
@@ -68,7 +71,7 @@ export default function Delivery({
           <h2>Selected ({selected.length})</h2>
           <span>
             Enter positive quantities for deliveries and negative quantities for
-            wastage. Use one net change per product.
+            wastage. Every selected product needs a non-zero whole quantity.
           </span>
           {selected.map((p) => (
             <div key={p.id} className="row line">
@@ -114,7 +117,7 @@ export default function Delivery({
             />
           </label>
           {error}
-          <button disabled={!selected.length}>
+          <button disabled={!canSave}>
             <Truck /> {busy ? "Saving…" : "Save stock changes"}
           </button>
         </fieldset>

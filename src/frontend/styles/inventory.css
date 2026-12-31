@@ -1,3 +1,26 @@
+.inventory-summary {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.active-count,
+.inventory-total {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.inventory-total strong {
+  color: #067565;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.stock-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
 .tools {
   padding: 20px;
 }
@@ -19,7 +42,7 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 120px 76px 132px 96px 238px;
+  grid-template-columns: minmax(140px, 1fr) 96px 64px 108px 88px minmax(130px, 1fr) 238px;
   align-items: center;
   padding: 17px 22px;
   gap: 8px;
@@ -64,7 +87,7 @@ i {
   font-weight: 600;
   color: #067565;
 }
-@media (max-width: 960px) {
+@media (max-width: 1080px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;

@@ -6,6 +6,7 @@ export interface Product {
   price: string;
   vat: string;
   gross_price: string;
+  net_stock_value: string;
   quantity: number;
   is_active: boolean;
 }
