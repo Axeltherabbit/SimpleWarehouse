@@ -7,6 +7,7 @@ class TestNotFound:
         "testCase",
         [
             {"url": "/api/products/999/", "methods": ["get", "patch"]},
+            {"url": "/api/stocks/999/", "methods": ["get"]},
         ],
     )
     def test_notFound(self, authenticated_client, testCase):

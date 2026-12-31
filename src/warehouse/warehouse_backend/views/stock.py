@@ -1,11 +1,12 @@
 from rest_framework import mixins, serializers, status, viewsets
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
-from warehouse_backend.models.stock import StockMovements
+from warehouse_backend.models.stock import StockMovementRequests
 from warehouse_backend.serializers.stock import (
     StockMovementCreateSerializer,
-    StockMovementSerializer,
+    StockMovementRequestSerializer,
 )
 from warehouse_backend.services.stock_movement import (
     InsufficientStockError,
@@ -13,12 +14,23 @@ from warehouse_backend.services.stock_movement import (
 )
 
 
+class StandardResultsPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = "page_size"
+    max_page_size = 100
+
+
 class StockMovementViewSet(
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     viewsets.GenericViewSet,
 ):
-    queryset = StockMovements.objects.all()
+    queryset = StockMovementRequests.objects.prefetch_related(
+        "movements",
+    ).order_by("-created_at", "-pk")
+
+    pagination_class = StandardResultsPagination
+
     permission_classes: list[type[IsAuthenticated]] = [IsAuthenticated]
     http_method_names = ["get", "post", "head", "options"]
 
@@ -26,14 +38,14 @@ class StockMovementViewSet(
         if self.action == "create":
             return StockMovementCreateSerializer
 
-        return StockMovementSerializer
+        return StockMovementRequestSerializer
 
     def create(self, request: Request) -> Response:
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         try:
-            movements = StockMovementService.create_movements(
+            movement_request = StockMovementService.create_movements(
                 products=serializer.validated_data["products"],
                 reason=serializer.validated_data["reason"],
                 created_by=request.user.get_username(),
@@ -42,6 +54,6 @@ class StockMovementViewSet(
             raise serializers.ValidationError({"products": str(exc)}) from exc
 
         return Response(
-            StockMovementSerializer(movements, many=True).data,
+            StockMovementRequestSerializer(movement_request).data,
             status=status.HTTP_201_CREATED,
         )

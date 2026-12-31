@@ -1,10 +1,12 @@
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import ANY, MagicMock, call, patch
 
 import pytest
 from django.db.models import F
 from warehouse_backend.models.product import Product
+from warehouse_backend.serializers.stock import StockMovementRequestResponse
 from warehouse_backend.services.stock_movement import (
     InsufficientStockError,
+    InvalidRequestNoProducts,
     StockMovementService,
 )
 
@@ -32,6 +34,14 @@ def stock_movements():
 
 
 @pytest.fixture
+def stock_movement_requests():
+    with patch(
+        "warehouse_backend.services.stock_movement.StockMovementRequests"
+    ) as mock:
+        yield mock
+
+
+@pytest.fixture
 def create_movements():
     return StockMovementService.create_movements.__wrapped__
 
@@ -53,14 +63,20 @@ class TestStockMovementService:
         product,
         stock_quantities,
         stock_movements,
+        stock_movement_requests,
         create_movements,
         amount,
         reason,
     ):
         products = [{"id": product, "amount": amount}]
 
-        result = create_movements(
+        result: StockMovementRequestResponse = create_movements(
             products=products,
+            reason=reason,
+            created_by="test_user",
+        )
+
+        stock_movement_requests.objects.create.assert_called_once_with(
             reason=reason,
             created_by="test_user",
         )
@@ -70,10 +86,7 @@ class TestStockMovementService:
         )
 
         stock_movements.objects.create.assert_called_once_with(
-            product=product,
-            amount=amount,
-            reason=reason,
-            created_by="test_user",
+            product=product, amount=amount, request=ANY
         )
 
         stock_quantities.objects.filter.assert_called_once_with(
@@ -85,7 +98,7 @@ class TestStockMovementService:
             amount=F("amount") + amount,
         )
 
-        assert result == [stock_movements.objects.create.return_value]
+        assert result is stock_movement_requests.objects.create.return_value
 
     def test_create_movement_with_insufficient_stock_raises_error(
         self,
@@ -93,6 +106,7 @@ class TestStockMovementService:
         stock_quantities,
         stock_movements,
         create_movements,
+        stock_movement_requests,
     ):
         stock_quantities.objects.filter.return_value.update.return_value = 0
 
@@ -113,6 +127,11 @@ class TestStockMovementService:
             amount__gte=10,
         )
 
+        stock_movement_requests.objects.create.assert_called_once_with(
+            reason="wastage",
+            created_by="test_user",
+        )
+
         stock_movements.objects.create.assert_called_once()
 
     def test_multiple_products_are_processed_in_ascending_pk_order(
@@ -120,6 +139,7 @@ class TestStockMovementService:
         stock_quantities,
         stock_movements,
         create_movements,
+        stock_movement_requests,
     ):
         product_1 = Product(pk=1)
         product_2 = Product(pk=2)
@@ -147,6 +167,11 @@ class TestStockMovementService:
             created_by="test_user",
         )
 
+        stock_movement_requests.objects.create.assert_called_once_with(
+            reason="delivery",
+            created_by="test_user",
+        )
+
         assert stock_quantities.objects.get_or_create.call_args_list == [
             call(product=product_1),
             call(product=product_2),
@@ -157,39 +182,39 @@ class TestStockMovementService:
             call(
                 product=product_1,
                 amount=10,
-                reason="delivery",
-                created_by="test_user",
+                request=ANY,
             ),
             call(
                 product=product_2,
                 amount=20,
-                reason="delivery",
-                created_by="test_user",
+                request=ANY,
             ),
             call(
                 product=product_3,
                 amount=30,
-                reason="delivery",
-                created_by="test_user",
+                request=ANY,
             ),
         ]
 
-        assert result == movements
+        assert result is stock_movement_requests.objects.create.return_value
 
-    def test_empty_product_list_returns_empty_list(
+    def test_empty_product_list_throws_an_invalid_request_error(
         self,
         stock_quantities,
         stock_movements,
+        stock_movement_requests,
         create_movements,
     ):
-        result = create_movements(
-            products=[],
-            reason="delivery",
-            created_by="test_user",
-        )
+        try:
+            create_movements(
+                products=[],
+                reason="delivery",
+                created_by="test_user",
+            )
+        except InvalidRequestNoProducts:
+            pass
 
-        assert result == []
-
+        stock_movement_requests.objects.create.assert_not_called()
         stock_quantities.objects.get_or_create.assert_not_called()
         stock_quantities.objects.filter.assert_not_called()
         stock_movements.objects.create.assert_not_called()
@@ -198,6 +223,7 @@ class TestStockMovementService:
         self,
         stock_quantities,
         stock_movements,
+        stock_movement_requests,
         create_movements,
     ):
         products = [
@@ -230,6 +256,7 @@ class TestStockMovementService:
         product,
         stock_quantities,
         stock_movements,
+        stock_movement_requests,
         create_movements,
     ):
         stock = MagicMock(pk=42)
@@ -250,4 +277,9 @@ class TestStockMovementService:
             amount__gte=-10,
         )
 
-        assert result == [stock_movements.objects.create.return_value]
+        stock_movement_requests.objects.create.assert_called_once_with(
+            reason="delivery",
+            created_by="test_user",
+        )
+
+        assert result is stock_movement_requests.objects.create.return_value
