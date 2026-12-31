@@ -4,16 +4,25 @@ from django.db import models
 from .product import Product
 
 
-class StockMovements(models.Model):
-    product = models.ForeignKey(
-        Product,
-        on_delete=models.PROTECT,
-        related_name="stock_movements",
-    )
-    amount = models.IntegerField()
+class StockMovementRequests(models.Model):
     reason = models.CharField(max_length=50)
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.CharField(max_length=50)
+
+    class Meta:
+        db_table = "stock_movement_requests"
+
+
+class StockMovements(models.Model):
+    request = models.ForeignKey(
+        StockMovementRequests,
+        on_delete=models.PROTECT,
+        related_name="movements",
+    )
+    product = models.ForeignKey(
+        Product, on_delete=models.PROTECT, related_name="stock_movements", null=False
+    )
+    amount = models.IntegerField()
 
     class Meta:
         db_table = "stock_movements"
@@ -23,9 +32,6 @@ class StockMovements(models.Model):
                 name="stock_movement_non_zero",
             )
         ]
-
-
-auditlog.register(StockMovements)
 
 
 class StockQuantities(models.Model):

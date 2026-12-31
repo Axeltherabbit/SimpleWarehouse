@@ -1,10 +1,18 @@
 from django.db import transaction
 from django.db.models import F
-from warehouse_backend.models.stock import StockMovements, StockQuantities
+from warehouse_backend.models.stock import (
+    StockMovementRequests,
+    StockMovements,
+    StockQuantities,
+)
 from warehouse_backend.serializers.stock import StockMovementItem
 
 
 class InsufficientStockError(Exception):
+    pass
+
+
+class InvalidRequestNoProducts(Exception):
     pass
 
 
@@ -16,8 +24,14 @@ class StockMovementService:
         products: list[StockMovementItem],
         reason: str,
         created_by: str,
-    ) -> list[StockMovements]:
-        movements: list[StockMovements] = []
+    ) -> StockMovementRequests:
+        if len(products) == 0:
+            raise InvalidRequestNoProducts
+
+        request = StockMovementRequests.objects.create(
+            reason=reason,
+            created_by=created_by,
+        )
 
         for item in sorted(products, key=lambda item: item["id"].pk):
             product = item["id"]
@@ -26,11 +40,8 @@ class StockMovementService:
             stock, _ = StockQuantities.objects.get_or_create(
                 product=product,
             )
-            movement = StockMovements.objects.create(
-                product=product,
-                amount=amount,
-                reason=reason,
-                created_by=created_by,
+            StockMovements.objects.create(
+                product=product, amount=amount, request=request
             )
 
             updated = StockQuantities.objects.filter(
@@ -45,6 +56,4 @@ class StockMovementService:
                     f"Insufficient stock for product {product.pk}"
                 )
 
-            movements.append(movement)
-
-        return movements
+        return request

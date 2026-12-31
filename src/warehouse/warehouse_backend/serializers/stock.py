@@ -1,8 +1,12 @@
-from typing import Any, TypedDict
+from typing import TypedDict
 
 from rest_framework import serializers
 from warehouse_backend.models.product import Product
-from warehouse_backend.models.stock import StockMovements
+from warehouse_backend.models.stock import (
+    StockMovementRequests,
+    StockMovements,
+)
+from warehouse_backend.serializers.product import ProductResponse
 
 
 class StockMovementProductSerializer(serializers.Serializer):
@@ -32,8 +36,8 @@ class StockMovementCreateSerializer(serializers.Serializer):
 
     def validate_products(
         self,
-        products: list[dict[str, Any]],
-    ) -> list[dict[str, Any]]:
+        products: list[StockMovementItem],
+    ) -> list[StockMovementItem]:
         product_ids = [item["id"].pk for item in products]
 
         if len(product_ids) != len(set(product_ids)):
@@ -49,8 +53,34 @@ class StockMovementSerializer(serializers.ModelSerializer):
             "id",
             "product",
             "amount",
+        ]
+        read_only_fields = fields
+
+
+class StockMovementResponse(TypedDict):
+    id: int
+    product: ProductResponse
+    amount: int
+
+
+class StockMovementRequestSerializer(serializers.ModelSerializer):
+    movements = StockMovementSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = StockMovementRequests
+        fields = [
+            "id",
             "reason",
             "created_at",
             "created_by",
+            "movements",
         ]
         read_only_fields = fields
+
+
+class StockMovementRequestResponse(TypedDict):
+    id: int
+    reason: str
+    created_at: str
+    created_by: str
+    movements: list[StockMovementResponse]
